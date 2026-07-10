@@ -1,0 +1,31 @@
+{
+  "name": "ember",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ember — a real chat app on the Vura meta-framework, the full-surface showcase for the Vura deploy platform.",
+  "scripts": {
+    "dev": "vura dev",
+    "build": "vura build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "node db/migrate.mjs"
+  },
+  "dependencies": {
+    "@celsian/vura-core": "0.5.4",
+    "@neondatabase/serverless": "^1.1.0",
+    "what-framework": "0.11.5"
+  },
+  "devDependencies": {
+    "@celsian/vura-cli": "0.5.4",
+    "@celsian/vura-vite-plugin": "0.5.4",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.1.3",
+    "vitest": "^4.1.9"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  }
+}
