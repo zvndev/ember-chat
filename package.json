@@ -13,13 +13,13 @@
     "db:migrate": "node db/migrate.mjs"
   },
   "dependencies": {
-    "@celsian/vura-core": "0.5.4",
+    "@celsian/vura-core": "0.10.0",
     "@neondatabase/serverless": "^1.1.0",
-    "what-framework": "0.11.5"
+    "what-framework": "0.15.1"
   },
   "devDependencies": {
-    "@celsian/vura-cli": "0.5.4",
-    "@celsian/vura-vite-plugin": "0.5.4",
+    "@celsian/vura-cli": "0.10.0",
+    "@celsian/vura-vite-plugin": "0.10.0",
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
     "vite": "^8.1.3",
