@@ -86,6 +86,8 @@ function ensureStarted(state: HotState): Promise<void> {
       }, state.refreshIntervalMs);
       // Do not keep the process alive solely for this timer.
       state.timer.unref?.();
+    }).finally(() => {
+      state.bootstrapPromise = null;
     });
   }
   return state.bootstrapPromise;
