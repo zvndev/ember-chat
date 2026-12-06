@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach, beforeEach } from 'vitest';
 import type { Sql } from '../src/lib/db.js';
 import {
   signSession,
@@ -72,11 +72,6 @@ function signedCookie(name: string) {
 
 beforeAll(() => {
   process.env.SESSION_SECRET = SECRET;
-});
-afterAll(() => {
-  // Stop the hot route's background refresh timer if it started.
-  const state = (globalThis as any).__emberHotStats;
-  if (state?.timer) clearInterval(state.timer);
 });
 beforeEach(() => {
   h.sql = fakeSql(() => []);
@@ -190,6 +185,12 @@ describe('GET/POST /api/rooms/:id/messages', () => {
 });
 
 describe('stats routes return matching numbers, different servedFrom', () => {
+  afterEach(() => {
+    const state = (globalThis as any).__emberHotStats;
+    if (state?.timer) clearInterval(state.timer);
+    delete (globalThis as any).__emberHotStats;
+  });
+
   const rows = [
     { id: '1', room_slug: 'general', author_name: 'ada', created_at: new Date().toISOString() },
     { id: '2', room_slug: 'vura', author_name: 'grace', created_at: new Date().toISOString() },
@@ -207,7 +208,6 @@ describe('stats routes return matching numbers, different servedFrom', () => {
   });
 
   it('hot route serves from memory and matches the cold totals', async () => {
-    delete (globalThis as any).__emberHotStats; // fresh aggregator
     h.sql = fakeSql(() => rows);
     const { GET } = await import('../src/api/stats.js');
     const reply = mkReply();
@@ -217,5 +217,22 @@ describe('stats routes return matching numbers, different servedFrom', () => {
     expect(reply.body.totalMessages).toBe(2);
     expect(reply.body.hot.inMemoryMessages).toBe(2);
     expect(reply.body.hot.latency.count).toBeGreaterThan(0);
+  });
+
+  it('retries a failed initial load and shares the next load across callers', async () => {
+    const read = vi.fn(() => rows).mockImplementationOnce(() => {
+      throw new Error('database unavailable');
+    });
+    h.sql = fakeSql(read);
+    const { GET } = await import('../src/api/stats.js');
+
+    await expect(GET(mkReq({}), mkReply())).rejects.toThrow('database unavailable');
+    const replies = [mkReply(), mkReply()];
+    await Promise.all(replies.map(reply => GET(mkReq({}), reply)));
+
+    for (const reply of replies) {
+      expect(reply.body).toMatchObject({ servedFrom: 'memory', totalMessages: 2 });
+    }
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });
